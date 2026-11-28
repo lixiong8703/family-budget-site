@@ -14,13 +14,55 @@
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-frontend.ts';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+// Authored for this entry: the brief promises a site that works fully offline, so before anything is
+// handed in, walk the copied app/ tree and refuse the run if any text file pulls a resource over the
+// network (an external src/href, a CSS url() or a fetch to an absolute URL), or if the entry page is
+// missing the pieces the site cannot work without (its localStorage store and its record form).
+const TEXT_EXTS = new Set(['.html', '.js', '.css', '.json', '.txt', '.svg']);
+const EXTERNAL_PATTERNS = [
+  /(?:src|href)\s*=\s*["']https?:\/\//i,
+  /url\(\s*["']?https?:\/\//i,
+  /fetch\(\s*["']https?:\/\//i,
+];
+
+function listFiles(dir, base = dir) {
+  const found = [];
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) found.push(...listFiles(path, base));
+    else found.push({ path, rel: path.slice(base.length + 1), bytes: statSync(path).size });
+  }
+  return found;
+}
+
+function verifySite(appDir) {
+  const files = listFiles(appDir);
+  if (files.length === 0) throw new Error('verifySite: app/ copied nothing');
+  const problems = [];
+  let textBytes = 0;
+  for (const file of files) {
+    if (!TEXT_EXTS.has(extname(file.rel).toLowerCase())) continue;
+    const text = readFileSync(file.path, 'utf8');
+    textBytes += text.length;
+    for (const pattern of EXTERNAL_PATTERNS) {
+      if (pattern.test(text)) problems.push(`${file.rel} loads an external resource (${pattern.source})`);
+    }
+    if (file.rel === 'index.html') {
+      if (!text.includes('localStorage')) problems.push('index.html never touches localStorage');
+      if (!/<form/i.test(text)) problems.push('index.html has no form to enter a record with');
+    }
+  }
+  if (problems.length > 0) throw new Error(`verifySite refused the run:\n  ${problems.join('\n  ')}`);
+  return { files: files.length, bytes: files.reduce((sum, f) => sum + f.bytes, 0), textBytes };
+}
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'app'), join(out, 'app'), { recursive: true });
@@ -34,3 +76,9 @@ writeFileSync(
   join(out, 'dossier.json'),
   buildDossier(out, { text_max_bytes: 163840, screenshots: { max: 4, max_bytes: 262144 }, app_max_files: 993, app_max_bytes: 16777216 }),
 );
+
+// Verify the copy that was just handed in (not the source tree), and leave the report beside the
+// dossier, outside app/, so the dossier's own account of the site stays exactly the library's.
+const report = verifySite(join(out, 'app'));
+writeFileSync(join(out, 'build-report.json'), JSON.stringify({ verified_at: new Date().toISOString(), ...report }, null, 2));
+console.log(`verifySite: ${report.files} app file(s), ${report.bytes} bytes, no external resources`);
