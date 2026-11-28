@@ -1,0 +1,165 @@
+// Functional test + screenshot capture for the family-budget site.
+// Uses puppeteer-core with the system Chromium. Local only, no external network.
+const puppeteer = require("puppeteer-core");
+const fs = require("fs");
+const path = require("path");
+
+const BASE = "http://127.0.0.1:8765/";
+const SHOTS = path.join(__dirname, "..", "screenshots");
+const DOWNLOADS = path.join(__dirname, "downloads");
+fs.mkdirSync(SHOTS, { recursive: true });
+fs.mkdirSync(DOWNLOADS, { recursive: true });
+
+let failures = 0;
+function check(name, cond, extra) {
+  console.log((cond ? "PASS" : "FAIL") + " | " + name + (extra ? " | " + extra : ""));
+  if (!cond) failures++;
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+(async () => {
+  const browser = await puppeteer.launch({
+    executablePath: require("path").join(__dirname, "chrome-headless-shell/linux-158.0.8127.88/chrome-headless-shell-linux64/chrome-headless-shell"),
+    headless: "new",
+    args: ["--no-sandbox", "--disable-dev-shm-usage"],
+  });
+  const page = await browser.newPage();
+  const external = [];
+  page.on("request", (req) => {
+    const u = req.url();
+    if (!u.startsWith("http://127.0.0.1:8765") && !u.startsWith("data:") && !u.startsWith("blob:")) external.push(u);
+  });
+  page.on("pageerror", (e) => check("no page JS error", false, String(e)));
+  await page.setViewport({ width: 1280, height: 900 });
+
+  // ---- Phase A: functional tests on seeded data ----
+  await page.goto(BASE, { waitUntil: "networkidle0" });
+  const title = await page.title();
+  check("page title", title.includes("Family Budget"), title);
+
+  const sum = async (id) => page.$eval(id, (el) => el.textContent.trim());
+  check("seed income = Rp 21.700.000", (await sum("#sumIncome")) === "Rp 21.700.000", await sum("#sumIncome"));
+  check("seed expense = Rp 8.572.000", (await sum("#sumExpense")) === "Rp 8.572.000", await sum("#sumExpense"));
+  check("seed balance = Rp 13.128.000", (await sum("#sumBalance")) === "Rp 13.128.000", await sum("#sumBalance"));
+  check("seed count = 10", (await sum("#sumCount")) === "10", await sum("#sumCount"));
+
+  // add a record
+  await page.type("#fAmount", "123000");
+  await page.type("#fNote", "测试买菜 TestMarker");
+  await page.click("#addForm button[type=submit]");
+  await sleep(300);
+  check("after add count = 11", (await sum("#sumCount")) === "11", await sum("#sumCount"));
+  check("after add expense = Rp 8.695.000", (await sum("#sumExpense")) === "Rp 8.695.000", await sum("#sumExpense"));
+
+  // persistence across reload
+  await page.reload({ waitUntil: "networkidle0" });
+  check("after reload count still 11 (localStorage)", (await sum("#sumCount")) === "11", await sum("#sumCount"));
+
+  // edit the added record: find row with TestMarker, click edit, change amount
+  const edited = await page.evaluate(() => {
+    const rows = [...document.querySelectorAll("#txWrap tbody tr")];
+    const row = rows.find((r) => r.textContent.includes("TestMarker"));
+    if (!row) return false;
+    row.querySelector("[data-edit]").click();
+    return true;
+  });
+  check("edit button found for added record", edited);
+  await sleep(200);
+  await page.$eval("#fAmount", (el) => { el.value = ""; });
+  await page.type("#fAmount", "200000");
+  await page.click("#addForm button[type=submit]");
+  await sleep(300);
+  check("after edit expense = Rp 8.772.000", (await sum("#sumExpense")) === "Rp 8.772.000", await sum("#sumExpense"));
+
+  // search filter
+  await page.type("#q", "TestMarker");
+  await sleep(200);
+  const visibleRows = await page.$$eval("#txWrap tbody tr", (rs) => rs.length);
+  check("search filter narrows to 1 row", visibleRows === 1, "rows=" + visibleRows);
+  await page.$eval("#q", (el) => { el.value = ""; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  await sleep(200);
+
+  // delete the added record
+  const deleted = await page.evaluate(() => {
+    const rows = [...document.querySelectorAll("#txWrap tbody tr")];
+    const row = rows.find((r) => r.textContent.includes("TestMarker"));
+    if (!row) return false;
+    row.querySelector("[data-del]").click();
+    return true;
+  });
+  check("delete button found", deleted);
+  await sleep(300);
+  check("after delete count = 10", (await sum("#sumCount")) === "10", await sum("#sumCount"));
+
+  // month filter: previous month has 4 seed records
+  await page.click("#prevMonth");
+  await sleep(300);
+  check("prev month count = 4", (await sum("#sumCount")) === "4", await sum("#sumCount"));
+  check("prev month income = Rp 18.500.000", (await sum("#sumIncome")) === "Rp 18.500.000", await sum("#sumIncome"));
+  await page.click("#nextMonth");
+  await sleep(300);
+  check("back to current month count = 10", (await sum("#sumCount")) === "10", await sum("#sumCount"));
+
+  // budget over-limit warning: set food budget below spent (235.000)
+  await page.evaluate(() => {
+    const inp = document.querySelector("[data-budget='food']");
+    inp.value = "100000";
+    inp.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await sleep(300);
+  const budgetText = await page.$eval("#budgetRows", (el) => el.textContent);
+  check("over-budget warning shows 超支", budgetText.includes("超支"));
+  // restore food budget
+  await page.evaluate(() => {
+    const inp = document.querySelector("[data-budget='food']");
+    inp.value = "3000000";
+    inp.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await sleep(200);
+
+  // CSV export (current month)
+  const client = await page.createCDPSession();
+  await client.send("Page.setDownloadBehavior", { behavior: "allow", downloadPath: DOWNLOADS });
+  await page.click("#exportCsv");
+  await sleep(800);
+  const csvFiles = fs.readdirSync(DOWNLOADS).filter((f) => f.endsWith(".csv"));
+  check("CSV file downloaded", csvFiles.length >= 1, csvFiles.join(","));
+  if (csvFiles.length) {
+    const csv = fs.readFileSync(path.join(DOWNLOADS, csvFiles[0]), "utf8");
+    const lines = csv.trim().split("\n");
+    check("CSV has header + 10 rows", lines.length === 11, "lines=" + lines.length);
+    check("CSV header correct", lines[0].includes("date,type,category,member,amount_idr,note"), lines[0]);
+  }
+
+  // language toggle
+  await page.click("#langBtn");
+  await sleep(200);
+  const balLabel = await page.$eval(".card.balance .label", (el) => el.textContent.trim());
+  check("EN toggle: label becomes 'Balance this month'", balLabel === "Balance this month", balLabel);
+  await page.click("#langBtn");
+  await sleep(200);
+
+  check("no external network requests", external.length === 0, external.join(";"));
+
+  // ---- Phase B: pristine screenshots ----
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: "networkidle0" });
+  await sleep(300);
+  await page.screenshot({ path: path.join(SHOTS, "01-desktop-overview.png"), fullPage: false });
+  await page.evaluate(() => document.getElementById("list").scrollIntoView());
+  await sleep(300);
+  await page.screenshot({ path: path.join(SHOTS, "03-desktop-transactions.png"), fullPage: false });
+  await page.evaluate(() => { document.getElementById("stats").scrollIntoView(); });
+  await sleep(300);
+  // stats + budgets may span; scroll to budgets for shot 4
+  await page.screenshot({ path: path.join(SHOTS, "04-desktop-stats.png"), fullPage: false });
+  await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+  await page.reload({ waitUntil: "networkidle0" });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await sleep(300);
+  await page.screenshot({ path: path.join(SHOTS, "02-mobile-overview.png"), fullPage: false });
+
+  await browser.close();
+  console.log(failures === 0 ? "ALL TESTS PASSED" : failures + " TEST(S) FAILED");
+  process.exit(failures === 0 ? 0 : 1);
+})().catch((e) => { console.error("ERROR", e); process.exit(2); });
