@@ -20,17 +20,17 @@ Optionally, `node main.ts` (Node 22+) copies the site from `app/` into `out/` an
 - **Add a record** — income or expense, amount, category, date, family member and note; records can be edited and deleted.
 - **Transactions** — the month's records with search, category filter and type filter.
 - **Categories** — spending by category with bars and percentages.
-- **Monthly budgets** — a cap per expense category; spending is compared automatically and overspending is flagged red.
-- **CSV export** — export this month or all records as CSV (opens in Excel/Sheets).
+- **Monthly budgets** — a cap per expense category; spending is compared automatically, overspending is flagged red and surfaced as an alert at the top of the Overview.
+- **CSV export & import** — export this month or all records as CSV (opens in Excel/Sheets), and import a CSV exported earlier to restore or merge records on a new device.
 - **Bilingual** — 中文 / English toggle in the header.
 - First run comes with realistic demo figures (in Indonesian Rupiah) so every section is alive immediately; demo data can be restored or cleared from the Transactions section.
 
 ## Layout
 
-- `app/` — the site itself (a single self-contained `index.html`; no external files, fonts or scripts)
+- `app/` — the site itself, split by job: `index.html` (structure), `styles.css` (presentation), `app.js` (behaviour); no external files, fonts or scripts
 - `screenshots/` — real renders of the site (desktop + phone)
 - `main.ts` — the entrypoint described above
-- `tests/test.cjs` — the automated browser test that verified the site (22 checks: add/edit/delete, month filter, persistence, budgets, CSV export, language toggle, zero external requests)
+- `tests/test.cjs` — the automated browser test that verified the site (27 checks: add/edit/delete, month filter, persistence, budgets and the overspend alert, CSV export and import, language toggle, zero external requests)
 
 ## License
 

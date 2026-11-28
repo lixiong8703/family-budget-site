@@ -1,0 +1,88 @@
+  :root{
+    --bg:#faf6ef; --card:#ffffff; --ink:#2b2620; --muted:#8a7f70;
+    --brand:#e07a3f; --brand-dark:#c85f27; --green:#2e9e62; --red:#d9534f;
+    --line:#eee3d3; --chip:#f6ecdd; --shadow:0 2px 10px rgba(120,84,40,.08);
+    --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+  header.top{background:linear-gradient(135deg,#f0954f,#e07a3f);color:#fff;padding:18px 16px 14px}
+  .top-in{max-width:980px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+  .logo{font-size:24px;font-weight:800;letter-spacing:.5px}
+  .logo small{display:block;font-size:12px;font-weight:400;opacity:.9}
+  .top-actions{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .month-nav{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.18);border-radius:999px;padding:4px}
+  .month-nav button{background:#fff;color:var(--brand-dark);border:none;width:28px;height:28px;border-radius:50%;font-size:16px;cursor:pointer;line-height:1}
+  .month-nav input{background:transparent;border:none;color:#fff;font-size:15px;font-weight:700;width:152px;text-align:center;color-scheme:dark}
+  .btn{border:none;border-radius:999px;padding:8px 14px;font-size:13px;cursor:pointer;background:#fff;color:var(--brand-dark);font-weight:700}
+  .btn.ghost{background:rgba(255,255,255,.18);color:#fff}
+  .btn.brand{background:var(--brand);color:#fff}
+  .btn.brand:hover{background:var(--brand-dark)}
+  .btn.plain{background:var(--chip);color:var(--ink)}
+  nav.tabs{max-width:980px;margin:0 auto;padding:10px 16px 0;display:flex;gap:8px;flex-wrap:wrap}
+  nav.tabs a{text-decoration:none;color:var(--muted);font-size:14px;font-weight:700;padding:7px 14px;border-radius:999px;background:#fff;box-shadow:var(--shadow)}
+  nav.tabs a.active{color:#fff;background:var(--brand)}
+  main{max-width:980px;margin:0 auto;padding:14px 16px 40px}
+  section{scroll-margin-top:16px;margin-bottom:22px}
+  h2.sec{font-size:17px;margin:6px 0 10px;display:flex;align-items:center;gap:8px}
+  h2.sec .en{font-size:12px;color:var(--muted);font-weight:400}
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+  .card .label{font-size:13px;color:var(--muted)}
+  .card .value{font-size:24px;font-weight:800;margin-top:4px;word-break:break-all}
+  .card.balance .value{color:var(--brand-dark)}
+  .card.income .value{color:var(--green)}
+  .card.expense .value{color:var(--red)}
+  form.add{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+  form.add label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}
+  form.add input,form.add select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:#fffdf9}
+  .seg{display:flex;background:var(--chip);border-radius:999px;padding:3px}
+  .seg button{flex:1;border:none;background:transparent;padding:8px;border-radius:999px;font-size:14px;font-weight:700;cursor:pointer;color:var(--muted)}
+  .seg button.on-expense{background:var(--red);color:#fff}
+  .seg button.on-income{background:var(--green);color:#fff}
+  .f-type{grid-column:span 2}.f-amount{grid-column:span 2}.f-cat{grid-column:span 2}
+  .f-date{grid-column:span 2}.f-member{grid-column:span 2}.f-note{grid-column:span 2}
+  .f-submit{grid-column:span 6;display:flex;gap:8px}
+  .f-submit .btn{flex:1;padding:12px;font-size:15px}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .filters input,.filters select{padding:9px 12px;border:1px solid var(--line);border-radius:999px;font-size:14px;background:#fff}
+  .filters input{flex:1;min-width:140px}
+  table{width:100%;border-collapse:collapse;background:var(--card);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+  th,td{padding:11px 12px;text-align:left;font-size:14px;border-bottom:1px solid var(--line)}
+  th{background:#fdf8f0;color:var(--muted);font-size:12px}
+  td.amt{text-align:right;font-weight:800;white-space:nowrap}
+  td.amt.inc{color:var(--green)} td.amt.exp{color:var(--red)}
+  th.amt{text-align:right}
+  .tag{display:inline-block;background:var(--chip);border-radius:999px;padding:2px 9px;font-size:12px}
+  .rowbtns{white-space:nowrap;text-align:right}
+  .iconbtn{border:none;background:var(--chip);border-radius:8px;padding:5px 9px;cursor:pointer;font-size:12px;margin-left:4px}
+  .iconbtn.del{background:#fbe7e5;color:var(--red)}
+  .empty{padding:26px;text-align:center;color:var(--muted);background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .bar-row{display:grid;grid-template-columns:86px 1fr 136px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line);font-size:14px}
+  .bar-track{background:#f3ead9;border-radius:999px;height:12px;overflow:hidden}
+  .bar-fill{height:100%;background:var(--brand);border-radius:999px}
+  .bar-row .num{text-align:right;font-weight:700;white-space:nowrap}
+  .budget-row{padding:10px 0;border-bottom:1px dashed var(--line);font-size:14px}
+  .budget-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
+  .budget-name{font-weight:700}
+  .budget-meta{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px;color:var(--muted);font-size:13px;flex-wrap:wrap}
+  .budget-cap{display:flex;align-items:center;gap:6px;white-space:nowrap}
+  .budget-row input{width:112px;padding:7px;border:1px solid var(--line);border-radius:8px;font-size:14px;text-align:right}
+  .gloss{font-size:11px;color:var(--muted);font-weight:400}
+  #overAlert{background:#fbe7e5;color:var(--red);border-radius:10px;padding:10px 14px;margin-top:12px;font-weight:700;font-size:14px}
+  .over{color:var(--red);font-weight:800}
+  .ok{color:var(--green);font-weight:700}
+  .foot-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  footer{max-width:980px;margin:0 auto;padding:0 16px 30px;color:var(--muted);font-size:12px;text-align:center}
+  @media (max-width:720px){
+    .cards{grid-template-columns:repeat(2,1fr)}
+    form.add{grid-template-columns:repeat(2,1fr)}
+    .f-type,.f-amount,.f-cat,.f-date,.f-member,.f-note{grid-column:span 2}
+    .f-submit{grid-column:span 2}
+    .card .value{font-size:20px}
+    th.hide-m,td.hide-m{display:none}
+    .bar-row{grid-template-columns:64px 1fr 108px}
+    .bar-row .num{font-size:12px}
+    .budget-row input{width:96px}
+    .logo{font-size:20px}
+  }

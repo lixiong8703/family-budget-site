@@ -24,8 +24,10 @@ const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 // Authored for this entry: the brief promises a site that works fully offline, so before anything is
 // handed in, walk the copied app/ tree and refuse the run if any text file pulls a resource over the
-// network (an external src/href, a CSS url() or a fetch to an absolute URL), or if the entry page is
-// missing the pieces the site cannot work without (its localStorage store and its record form).
+// network (an external src/href, a CSS url() or a fetch to an absolute URL), or if the site is missing
+// the pieces it cannot work without (a localStorage store somewhere in its own files — the site is
+// split as index.html for structure, styles.css for presentation and app.js for behaviour — and a
+// record form on its entry page).
 const TEXT_EXTS = new Set(['.html', '.js', '.css', '.json', '.txt', '.svg']);
 const EXTERNAL_PATTERNS = [
   /(?:src|href)\s*=\s*["']https?:\/\//i,
@@ -48,18 +50,20 @@ function verifySite(appDir) {
   if (files.length === 0) throw new Error('verifySite: app/ copied nothing');
   const problems = [];
   let textBytes = 0;
+  let touchesLocalStorage = false;
   for (const file of files) {
     if (!TEXT_EXTS.has(extname(file.rel).toLowerCase())) continue;
     const text = readFileSync(file.path, 'utf8');
     textBytes += text.length;
+    if (text.includes('localStorage')) touchesLocalStorage = true;
     for (const pattern of EXTERNAL_PATTERNS) {
       if (pattern.test(text)) problems.push(`${file.rel} loads an external resource (${pattern.source})`);
     }
     if (file.rel === 'index.html') {
-      if (!text.includes('localStorage')) problems.push('index.html never touches localStorage');
       if (!/<form/i.test(text)) problems.push('index.html has no form to enter a record with');
     }
   }
+  if (!touchesLocalStorage) problems.push('no file in app/ touches localStorage');
   if (problems.length > 0) throw new Error(`verifySite refused the run:\n  ${problems.join('\n  ')}`);
   return { files: files.length, bytes: files.reduce((sum, f) => sum + f.bytes, 0), textBytes };
 }

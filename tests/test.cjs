@@ -24,6 +24,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     args: ["--no-sandbox", "--disable-dev-shm-usage"],
   });
   const page = await browser.newPage();
+  page.on("dialog", async (d) => { try { await d.accept(); } catch (e) {} });
   const external = [];
   page.on("request", (req) => {
     const u = req.url();
@@ -109,6 +110,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await sleep(300);
   const budgetText = await page.$eval("#budgetRows", (el) => el.textContent);
   check("over-budget warning shows 超支", budgetText.includes("超支"));
+  const overAlertText = await page.$eval("#overAlert", (el) => el.textContent);
+  const overAlertVisible = await page.$eval("#overAlert", (el) => el.style.display !== "none");
+  check("overview overspend alert visible with 超支", overAlertVisible && overAlertText.includes("超支"), overAlertText);
   // restore food budget
   await page.evaluate(() => {
     const inp = document.querySelector("[data-budget='food']");
@@ -116,6 +120,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     inp.dispatchEvent(new Event("change", { bubbles: true }));
   });
   await sleep(200);
+  const foodCapShown = await page.$eval("[data-budget='food']", (el) => el.value);
+  check("budget cap input shows thousand separators", foodCapShown === "3.000.000", foodCapShown);
 
   // CSV export (current month)
   const client = await page.createCDPSession();
@@ -130,6 +136,23 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     check("CSV has header + 10 rows", lines.length === 11, "lines=" + lines.length);
     check("CSV header correct", lines[0].includes("date,type,category,member,amount_idr,note"), lines[0]);
   }
+
+  // CSV import: 2 valid rows (one zh names, one en names) + 1 bad line, appended
+  const nowD = new Date();
+  const isoToday = nowD.getFullYear() + "-" + String(nowD.getMonth() + 1).padStart(2, "0") + "-" + String(nowD.getDate()).padStart(2, "0");
+  const importPath = path.join(DOWNLOADS, "import-test.csv");
+  fs.writeFileSync(importPath, [
+    "date,type,category,member,amount_idr,note",
+    isoToday + ',expense,餐饮,妈妈,77000,"导入测试 ImportMarker"',
+    isoToday + ',income,Salary,Dad,500000,"Import income row"',
+    "bad,line,here",
+  ].join("\n"));
+  const [chooser] = await Promise.all([page.waitForFileChooser({ timeout: 8000 }), page.click("#importBtn")]);
+  await chooser.accept([importPath]);
+  await sleep(800);
+  check("after import count = 12", (await sum("#sumCount")) === "12", await sum("#sumCount"));
+  check("after import expense = Rp 8.649.000", (await sum("#sumExpense")) === "Rp 8.649.000", await sum("#sumExpense"));
+  check("after import income = Rp 22.200.000", (await sum("#sumIncome")) === "Rp 22.200.000", await sum("#sumIncome"));
 
   // language toggle
   await page.click("#langBtn");
