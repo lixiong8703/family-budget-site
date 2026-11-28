@@ -24,6 +24,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     args: ["--no-sandbox", "--disable-dev-shm-usage"],
   });
   const page = await browser.newPage();
+  // Simulate an Indonesian system: first open must follow it (language + country).
+  await page.evaluateOnNewDocument(() => {
+    Object.defineProperty(navigator, "language", { get: () => "id-ID" });
+    Object.defineProperty(navigator, "languages", { get: () => ["id-ID", "id"] });
+  });
   page.on("dialog", async (d) => { try { await d.accept(); } catch (e) {} });
   const external = [];
   page.on("request", (req) => {
@@ -37,6 +42,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.goto(BASE, { waitUntil: "networkidle0" });
   const title = await page.title();
   check("page title", title.includes("Family Budget"), title);
+
+  // R3: first open follows the (simulated id-ID) system — Indonesian UI + IDR
+  const autoName = await page.$eval(".logo span", (el) => el.textContent.trim());
+  const autoCc = await page.$eval("#countrySel", (el) => el.value);
+  check("R3 first open follows system: id-ID -> Indonesian UI", autoName === "Buku Kas Keluarga", autoName);
+  check("R3 first open follows system: id-ID -> country ID/IDR", autoCc === "ID", autoCc);
+  // switch UI language to Chinese manually for the zh assertions below
+  await page.select("#langSel", "zh");
+  await sleep(200);
 
   const sum = async (id) => page.$eval(id, (el) => el.textContent.trim());
   check("seed income = Rp 21.700.000", (await sum("#sumIncome")) === "Rp 21.700.000", await sum("#sumIncome"));
@@ -154,12 +168,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check("after import expense = Rp 8.649.000", (await sum("#sumExpense")) === "Rp 8.649.000", await sum("#sumExpense"));
   check("after import income = Rp 22.200.000", (await sum("#sumIncome")) === "Rp 22.200.000", await sum("#sumIncome"));
 
-  // language toggle
-  await page.click("#langBtn");
+  // language switch via settings select
+  await page.select("#langSel", "en");
   await sleep(200);
   const balLabel = await page.$eval(".card.balance .label", (el) => el.textContent.trim());
-  check("EN toggle: label becomes 'Balance this month'", balLabel === "Balance this month", balLabel);
-  await page.click("#langBtn");
+  check("EN toggle: label becomes 'Balance this month'", balLabel.startsWith("Balance this month"), balLabel);
+  await page.select("#langSel", "zh");
   await sleep(200);
 
   // ---- Phase A2: round-2 user-perspective fixes (relative assertions) ----
@@ -261,6 +275,71 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.evaluate(() => window.scrollTo(0, 0));
   await sleep(300);
   await page.screenshot({ path: path.join(SHOTS, "02-mobile-overview.png"), fullPage: false });
+  const mobileScrollW = await page.evaluate(() => document.documentElement.scrollWidth);
+  check("R3 mobile 390px has no page-level horizontal overflow", mobileScrollW <= 390, "scrollWidth=" + mobileScrollW);
+
+  // ---- Phase C: round-3 language/country behaviour ----
+  const moneyVal = (txt) => parseFloat(String(txt).replace(/[^0-9.]/g, ""));
+  async function freshPage(navLang) {
+    const p = await browser.newPage();
+    p.on("dialog", async (d) => { try { await d.accept(); } catch (e) {} });
+    await p.evaluateOnNewDocument((l) => {
+      Object.defineProperty(navigator, "language", { get: () => l });
+      Object.defineProperty(navigator, "languages", { get: () => [l] });
+    }, navLang);
+    await p.goto(BASE, { waitUntil: "networkidle0" });
+    await p.evaluate(() => localStorage.clear());
+    await p.reload({ waitUntil: "networkidle0" });
+    await sleep(200);
+    return p;
+  }
+  // zh-CN system -> Chinese UI + China/CNY, amounts formatted the CNY way
+  const pZh = await freshPage("zh-CN");
+  const zhName = await pZh.$eval(".logo span", (el) => el.textContent.trim());
+  const zhCc = await pZh.$eval("#countrySel", (el) => el.value);
+  const zhInc = await pZh.$eval("#sumIncome", (el) => el.textContent.trim());
+  check("R3 zh-CN first open: Chinese UI + country CN", zhName === "小家账本" && zhCc === "CN", zhName + "/" + zhCc);
+  check("R3 zh-CN first open: income formatted as CNY", zhInc === "¥21,700,000.00", zhInc);
+  // switching country re-formats the SAME numbers (no conversion): CNY -> JPY
+  await pZh.select("#countrySel", "JP");
+  await sleep(200);
+  const jpInc = await pZh.$eval("#sumIncome", (el) => el.textContent.trim());
+  check("R3 country switch JP: same value, JPY format (no conversion)", jpInc === "￥21,700,000", jpInc);
+  await pZh.close();
+  // en-US system -> English UI + US/USD
+  const pUs = await freshPage("en-US");
+  const usName = await pUs.$eval(".logo span", (el) => el.textContent.trim());
+  const usCc = await pUs.$eval("#countrySel", (el) => el.value);
+  const usInc = await pUs.$eval("#sumIncome", (el) => el.textContent.trim());
+  check("R3 en-US first open: English UI + country US", usName === "Family Budget" && usCc === "US", usName + "/" + usCc);
+  check("R3 en-US first open: income formatted as USD", usInc === "$21,700,000.00", usInc);
+  // en-US parsing: "50,000" must store 50000; decimals allowed for USD
+  const usExp0 = moneyVal(await pUs.$eval("#sumExpense", (el) => el.textContent));
+  await pUs.type("#fAmount", "50,000");
+  await pUs.type("#fNote", "R3 US thousand");
+  await pUs.click("#addForm button[type=submit]");
+  await sleep(300);
+  const usExp1 = moneyVal(await pUs.$eval("#sumExpense", (el) => el.textContent));
+  check("R3 en-US '50,000' stores 50000", usExp1 === usExp0 + 50000, "delta=" + (usExp1 - usExp0));
+  await pUs.$eval("#fAmount", (el) => { el.value = ""; });
+  await pUs.type("#fAmount", "12.50");
+  await pUs.type("#fNote", "R3 US decimal");
+  await pUs.click("#addForm button[type=submit]");
+  await sleep(300);
+  const usExp2 = moneyVal(await pUs.$eval("#sumExpense", (el) => el.textContent));
+  check("R3 USD decimal amount 12.50 kept as 12.5", Math.abs(usExp2 - usExp1 - 12.5) < 0.001, "delta=" + (usExp2 - usExp1));
+  // manual language + country choices persist across reload; stored values unchanged
+  await pUs.select("#langSel", "zh");
+  await pUs.select("#countrySel", "ID");
+  await sleep(200);
+  await pUs.reload({ waitUntil: "networkidle0" });
+  await sleep(200);
+  const keepName = await pUs.$eval(".logo span", (el) => el.textContent.trim());
+  const keepCc = await pUs.$eval("#countrySel", (el) => el.value);
+  const keepInc = await pUs.$eval("#sumIncome", (el) => el.textContent.trim());
+  check("R3 manual lang+country persist after reload", keepName === "小家账本" && keepCc === "ID", keepName + "/" + keepCc);
+  check("R3 stored amounts unchanged by currency switches", keepInc === "Rp 21.700.000", keepInc);
+  await pUs.close();
 
   await browser.close();
   console.log(failures === 0 ? "ALL TESTS PASSED" : failures + " TEST(S) FAILED");

@@ -16,7 +16,6 @@
         <input type="month" id="monthPicker">
         <button id="nextMonth" aria-label="next">›</button>
       </div>
-      <button class="btn ghost" id="langBtn">EN</button>
     </div>
   </div>
 </header>
@@ -30,6 +29,22 @@
 </nav>
 
 <main>
+  <!-- 设置：语言跟随系统 / 国家货币 -->
+  <div class="setbar">
+    <label><span data-i18n="langLabel">语言</span>
+      <select id="langSel">
+        <option value="auto" data-i18n="followSystem">跟随系统</option>
+        <option value="zh">中文</option>
+        <option value="id">Bahasa Indonesia</option>
+        <option value="en">English</option>
+      </select>
+    </label>
+    <label><span data-i18n="countryLabel">国家 / 货币</span>
+      <select id="countrySel"></select>
+    </label>
+    <span class="set-note" data-i18n="noConvert">切换国家只改变币种显示与统计口径，金额不做汇率换算。</span>
+  </div>
+
   <!-- 总览 -->
   <section id="overview">
     <h2 class="sec"><span data-i18n="navOverview">总览</span><span class="en">Overview</span></h2>
@@ -55,7 +70,7 @@
         </div>
       </div>
       <div class="f-amount">
-        <label><span data-i18n="amount">金额 (Rp)</span> <span class="gloss" data-gloss="Amount"></span></label>
+        <label><span id="amountLabel">金额 (IDR)</span> <span class="gloss" data-gloss="Amount"></span></label>
         <input type="text" inputmode="decimal" id="fAmount" placeholder="50.000">
       </div>
       <div class="f-cat">
