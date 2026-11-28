@@ -162,6 +162,86 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.click("#langBtn");
   await sleep(200);
 
+  // ---- Phase A2: round-2 user-perspective fixes (relative assertions) ----
+  const expNum = async () => parseInt((await sum("#sumExpense")).replace(/[^\d]/g, ""), 10);
+  const cntNum = async () => parseInt(await sum("#sumCount"), 10);
+  // thousand-separator amount: "50.000" must mean 50000 (id-ID habit), not 50
+  const expBeforeTrap = await expNum();
+  await page.$eval("#fAmount", (el) => { el.value = ""; });
+  await page.type("#fAmount", "50.000");
+  await page.type("#fNote", "Round2 ThousandOK");
+  await page.click("#addForm button[type=submit]");
+  await sleep(300);
+  check("R2 thousand-separator '50.000' adds Rp 50.000", (await expNum()) === expBeforeTrap + 50000, "delta=" + ((await expNum()) - expBeforeTrap));
+  const hintText = await page.$eval("#saveHint", (el) => el.textContent);
+  const hintShown = await page.$eval("#saveHint", (el) => el.style.display !== "none");
+  check("R2 save hint visible after save", hintShown && hintText.includes("已保存"), hintText);
+  // invalid amount -> visible in-page error, no record added
+  const cntBeforeBad = await cntNum();
+  await page.$eval("#fAmount", (el) => { el.value = ""; });
+  await page.type("#fAmount", "abc");
+  await page.click("#addForm button[type=submit]");
+  await sleep(200);
+  const errShown = await page.$eval("#formError", (el) => el.style.display !== "none" && el.textContent.includes("金额"));
+  check("R2 invalid amount shows visible error", errShown);
+  check("R2 invalid amount adds no record", (await cntNum()) === cntBeforeBad);
+  // cross-month save must NOT yank the view to the record's month
+  const ymPrev = (() => { const d = new Date(); d.setMonth(d.getMonth() - 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); })();
+  const monthBeforeCross = await page.$eval("#monthPicker", (el) => el.value);
+  await page.$eval("#fAmount", (el) => { el.value = ""; });
+  await page.type("#fAmount", "11111");
+  await page.$eval("#fDate", (el, v) => { el.value = v; }, ymPrev + "-15");
+  await page.type("#fNote", "Round2 CrossMonth");
+  await page.click("#addForm button[type=submit]");
+  await sleep(300);
+  const monthAfterCross = await page.$eval("#monthPicker", (el) => el.value);
+  check("R2 cross-month save keeps current view month", monthAfterCross === monthBeforeCross, monthBeforeCross + "->" + monthAfterCross);
+  const crossHint = await page.$eval("#saveHint", (el) => el.textContent);
+  check("R2 cross-month hint names the target month", crossHint.includes(ymPrev), crossHint);
+  await page.$eval("#fDate", (el, v) => { el.value = v; }, isoToday);
+  // duplicate import of the same file must add nothing
+  const cntBeforeDup = await cntNum();
+  const [chooserDup] = await Promise.all([page.waitForFileChooser({ timeout: 8000 }), page.click("#importBtn")]);
+  await chooserDup.accept([importPath]);
+  await sleep(800);
+  check("R2 duplicate import adds 0 records", (await cntNum()) === cntBeforeDup, "count=" + (await cntNum()));
+  // import validation: bad calendar date + zero amount skipped, valid row added
+  const bad2Path = path.join(DOWNLOADS, "import-bad2.csv");
+  fs.writeFileSync(bad2Path, [
+    "date,type,category,member,amount_idr,note",
+    '2026-13-45,expense,餐饮,妈妈,1000,"Round2 BadDate"',
+    isoToday + ',expense,餐饮,妈妈,0,"Round2 ZeroAmt"',
+    isoToday + ',expense,餐饮,妈妈,4321,"Round2 ValidImp"',
+  ].join("\n"));
+  const cntBeforeBad2 = await cntNum();
+  const [chooserBad2] = await Promise.all([page.waitForFileChooser({ timeout: 8000 }), page.click("#importBtn")]);
+  await chooserBad2.accept([bad2Path]);
+  await sleep(800);
+  check("R2 import rejects bad-date/zero rows, adds only the valid one", (await cntNum()) === cntBeforeBad2 + 1, "count=" + (await cntNum()));
+  // member stats section exists
+  const memberText = await page.$eval("#memberBars", (el) => el.textContent);
+  check("R2 member stats rendered", memberText.includes("按成员支出") && memberText.includes("%"), memberText.slice(0, 60));
+  // demo banner: hidden with real data, visible on demo, start button clears
+  const bannerHiddenReal = await page.$eval("#demoBanner", (el) => el.style.display === "none");
+  check("R2 demo banner hidden once real data exists", bannerHiddenReal);
+  await page.click("#seedBtn");
+  await sleep(300);
+  const bannerShownDemo = await page.$eval("#demoBanner", (el) => el.style.display !== "none");
+  check("R2 demo banner visible on demo data", bannerShownDemo);
+  await page.click("#demoStartBtn");
+  await sleep(300);
+  check("R2 demo start button clears to empty", (await cntNum()) === 0, "count=" + (await cntNum()));
+  // localStorage loss must NOT be masked by demo data (init flag set -> empty start)
+  await page.$eval("#fAmount", (el) => { el.value = ""; });
+  await page.type("#fAmount", "1000");
+  await page.type("#fNote", "Round2 Precious");
+  await page.click("#addForm button[type=submit]");
+  await sleep(300);
+  await page.evaluate(() => localStorage.removeItem("family-budget-v1"));
+  await page.reload({ waitUntil: "networkidle0" });
+  await sleep(200);
+  check("R2 wiped data restarts empty (no demo refill)", (await cntNum()) === 0 && (await sum("#sumIncome")) === "Rp 0", "count=" + (await cntNum()));
+
   check("no external network requests", external.length === 0, external.join(";"));
 
   // ---- Phase B: pristine screenshots ----

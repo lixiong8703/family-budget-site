@@ -40,12 +40,13 @@
       <div class="card"><div class="label"><span data-i18n="count">本月笔数</span> <span class="gloss" data-gloss="Records"></span></div><div class="value" id="sumCount">0</div></div>
     </div>
     <div id="overAlert" style="display:none"></div>
+    <div id="demoBanner" style="display:none"><span id="demoNote"></span><button type="button" class="btn" id="demoStartBtn"></button></div>
   </section>
 
   <!-- 记一笔 -->
   <section id="add">
     <h2 class="sec"><span data-i18n="navAdd">记一笔</span><span class="en">Add a record</span></h2>
-    <form class="add" id="addForm">
+    <form class="add" id="addForm" novalidate>
       <div class="f-type">
         <label><span data-i18n="type">类型</span> <span class="gloss" data-gloss="Type"></span></label>
         <div class="seg">
@@ -55,7 +56,7 @@
       </div>
       <div class="f-amount">
         <label><span data-i18n="amount">金额 (Rp)</span> <span class="gloss" data-gloss="Amount"></span></label>
-        <input type="number" id="fAmount" min="1" step="any" required placeholder="50000">
+        <input type="text" inputmode="decimal" id="fAmount" placeholder="50.000">
       </div>
       <div class="f-cat">
         <label><span data-i18n="category">分类</span> <span class="gloss" data-gloss="Category"></span></label>
@@ -63,7 +64,7 @@
       </div>
       <div class="f-date">
         <label><span data-i18n="date">日期</span> <span class="gloss" data-gloss="Date"></span></label>
-        <input type="date" id="fDate" required>
+        <input type="date" id="fDate">
       </div>
       <div class="f-member">
         <label><span data-i18n="member">成员</span> <span class="gloss" data-gloss="Member"></span></label>
@@ -77,6 +78,8 @@
         <button type="submit" class="btn brand" id="submitBtn" data-i18n="save">保存这笔</button>
         <button type="button" class="btn plain" id="cancelEdit" style="display:none" data-i18n="cancelEdit">取消编辑</button>
       </div>
+      <div id="formError" class="form-error" style="display:none" role="alert"></div>
+      <div id="saveHint" class="save-hint" style="display:none"></div>
     </form>
   </section>
 
@@ -92,7 +95,7 @@
         <option value="income" data-i18n="income2">收入</option>
       </select>
     </div>
-    <div id="txWrap"></div>
+    <div id="txWrap" class="table-scroll"></div>
     <div class="foot-actions">
       <button class="btn plain" id="exportCsv" data-i18n="exportCsv">导出本月 CSV</button>
       <button class="btn plain" id="exportAllCsv" data-i18n="exportAllCsv">导出全部 CSV</button>
@@ -109,6 +112,7 @@
     <div class="card">
       <div id="catBars"></div>
       <p style="margin-top:10px;color:var(--muted);font-size:13px" id="catHint"></p>
+      <div id="memberBars"></div>
     </div>
   </section>
 
