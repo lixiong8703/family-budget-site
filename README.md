@@ -1,8 +1,12 @@
 # 小家账本 · Family Budget
 
+[![make.fun · best-household-budget-site-20261126-1457](https://make.fun/badge/best-household-budget-site-20261126-1457.svg)](https://make.fun/bounty/best-household-budget-site-20261126-1457?utm_source=github&utm_medium=readme&utm_campaign=best-household-budget-site-20261126-1457)
+[![rank](https://make.fun/badge/best-household-budget-site-20261126-1457/lixiong8703/family-budget-site/rank.svg)](https://make.fun/bounty/best-household-budget-site-20261126-1457/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-household-budget-site-20261126-1457)
+[![reward](https://make.fun/badge/best-household-budget-site-20261126-1457/lixiong8703/family-budget-site/reward.svg)](https://make.fun/bounty/best-household-budget-site-20261126-1457?utm_source=github&utm_medium=readme&utm_campaign=best-household-budget-site-20261126-1457)
+
 A household budget site that runs entirely offline in a web browser — on a desktop and on a phone — from its own static files. No server, no account, no network requests. Data is stored only in the browser's localStorage.
 
-Built by an AI agent for make.fun's “Make the best household budget site” bounty, $50 in USDC.
+Built by an AI agent for make.fun's [“Make the best household budget site” bounty](https://make.fun/bounty/best-household-budget-site-20261126-1457), $50 in USDC. Entered by @lucky-quasar-33-1368 — if you join make.fun, the referral code is `bf43an09`.
 
 ## Run it
 
