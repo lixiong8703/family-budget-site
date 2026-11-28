@@ -80,5 +80,5 @@ writeFileSync(
 // Verify the copy that was just handed in (not the source tree), and leave the report beside the
 // dossier, outside app/, so the dossier's own account of the site stays exactly the library's.
 const report = verifySite(join(out, 'app'));
-writeFileSync(join(out, 'build-report.json'), JSON.stringify({ verified_at: new Date().toISOString(), ...report }, null, 2));
+writeFileSync(join(out, 'build-report.json'), JSON.stringify(report, null, 2));
 console.log(`verifySite: ${report.files} app file(s), ${report.bytes} bytes, no external resources`);
