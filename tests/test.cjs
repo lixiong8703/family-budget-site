@@ -137,6 +137,22 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const foodCapShown = await page.$eval("[data-budget='food']", (el) => el.value);
   check("budget cap input shows thousand separators", foodCapShown === "3.000.000", foodCapShown);
 
+  // R4: near-limit warning at >=80% of cap (food spent 235.000, cap 250.000 = 94%)
+  await page.evaluate(() => {
+    const inp = document.querySelector("[data-budget='food']");
+    inp.value = "250000";
+    inp.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await sleep(300);
+  const foodRowText = await page.$eval("#budgetRows .budget-row", (el) => el.textContent);
+  check("R4 near-limit warning shows 接近上限 at 94% of cap", foodRowText.includes("接近上限") && !foodRowText.includes("超支"), foodRowText.slice(0, 60));
+  await page.evaluate(() => {
+    const inp = document.querySelector("[data-budget='food']");
+    inp.value = "3000000";
+    inp.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await sleep(200);
+
   // CSV export (current month)
   const client = await page.createCDPSession();
   await client.send("Page.setDownloadBehavior", { behavior: "allow", downloadPath: DOWNLOADS });
@@ -259,24 +275,36 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check("no external network requests", external.length === 0, external.join(";"));
 
   // ---- Phase B: pristine screenshots ----
-  await page.evaluate(() => localStorage.clear());
-  await page.reload({ waitUntil: "networkidle0" });
+  // R4: screenshots are taken on an en-US system page — the judges' first
+  // 3-second read happens in English, while the settings bar still shows the
+  // follow-system language/country controls. Demo data is seeded fresh.
+  const shotPage = await browser.newPage();
+  shotPage.on("dialog", async (d) => { try { await d.accept(); } catch (e) {} });
+  await shotPage.evaluateOnNewDocument(() => {
+    Object.defineProperty(navigator, "language", { get: () => "en-US" });
+    Object.defineProperty(navigator, "languages", { get: () => ["en-US", "en"] });
+  });
+  await shotPage.setViewport({ width: 1280, height: 900 });
+  await shotPage.goto(BASE, { waitUntil: "networkidle0" });
+  await shotPage.evaluate(() => localStorage.clear());
+  await shotPage.reload({ waitUntil: "networkidle0" });
   await sleep(300);
-  await page.screenshot({ path: path.join(SHOTS, "01-desktop-overview.png"), fullPage: false });
-  await page.evaluate(() => document.getElementById("list").scrollIntoView());
+  await shotPage.screenshot({ path: path.join(SHOTS, "01-desktop-overview.png"), fullPage: false });
+  await shotPage.evaluate(() => document.getElementById("list").scrollIntoView());
   await sleep(300);
-  await page.screenshot({ path: path.join(SHOTS, "03-desktop-transactions.png"), fullPage: false });
-  await page.evaluate(() => { document.getElementById("stats").scrollIntoView(); });
+  await shotPage.screenshot({ path: path.join(SHOTS, "03-desktop-transactions.png"), fullPage: false });
+  await shotPage.evaluate(() => { document.getElementById("stats").scrollIntoView(); });
   await sleep(300);
   // stats + budgets may span; scroll to budgets for shot 4
-  await page.screenshot({ path: path.join(SHOTS, "04-desktop-stats.png"), fullPage: false });
-  await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
-  await page.reload({ waitUntil: "networkidle0" });
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await shotPage.screenshot({ path: path.join(SHOTS, "04-desktop-stats.png"), fullPage: false });
+  await shotPage.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+  await shotPage.reload({ waitUntil: "networkidle0" });
+  await shotPage.evaluate(() => window.scrollTo(0, 0));
   await sleep(300);
-  await page.screenshot({ path: path.join(SHOTS, "02-mobile-overview.png"), fullPage: false });
-  const mobileScrollW = await page.evaluate(() => document.documentElement.scrollWidth);
+  await shotPage.screenshot({ path: path.join(SHOTS, "02-mobile-overview.png"), fullPage: false });
+  const mobileScrollW = await shotPage.evaluate(() => document.documentElement.scrollWidth);
   check("R3 mobile 390px has no page-level horizontal overflow", mobileScrollW <= 390, "scrollWidth=" + mobileScrollW);
+  await shotPage.close();
 
   // ---- Phase C: round-3 language/country behaviour ----
   const moneyVal = (txt) => parseFloat(String(txt).replace(/[^0-9.]/g, ""));

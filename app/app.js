@@ -49,7 +49,7 @@ var I18N = {
     exportCsv:"导出本月 CSV", exportAllCsv:"导出全部 CSV", importCsv:"导入 CSV", confirmDel:"确定要删除这笔记录吗？", confirmImport:"把 CSV 里的记录追加到现有数据中吗？不会覆盖现有记录。", importOk1:"导入完成：新增 ", importOk2:" 笔，跳过 ", importOk3:" 行。", importNone:"没有从这个文件里读到可导入的记录（请确认是本应用导出的 CSV）。", overTitle:"预算超支", cap:"上限", seed:"恢复演示数据", clear:"清空全部数据", budgetHint:"给每个支出分类设一个月度上限，本月花费会自动对比，超支会标红。",
     footer:"小家账本 · 数据保存在浏览器本机 (localStorage)，不联网、不上传。刷新或换设备前请先导出 CSV 备份。",
     thDate:"日期", thCat:"分类", thMember:"成员", thNote:"备注", thAmt:"金额", edit:"编辑", del:"删除", empty:"这个月还没有符合条件的记录，先去记一笔吧。",
-    spent:"已花", of:"/", noBudget:"未设预算", overBy:"超支", left:"还剩", catHintExp:"本月暂无支出。", confirmClear:"确定要清空全部记录和预算吗？此操作不可恢复。", confirmSeed:"恢复演示数据会覆盖当前全部记录，确定吗？",
+    spent:"已花", of:"/", noBudget:"未设预算", overBy:"超支", nearLimit:"接近上限", left:"还剩", catHintExp:"本月暂无支出。", confirmClear:"确定要清空全部记录和预算吗？此操作不可恢复。", confirmSeed:"恢复演示数据会覆盖当前全部记录，确定吗？",
     errAmount:"金额不对：请输入大于 0 的金额（千分位可写 50.000）。", errDate:"请选择日期。", savedOk:"已保存 ✓", savedToMonth:"已保存 ✓ · 这笔记在 {m}，点月份可切换查看", savedOver:"注意：{cat} 已超支 {amt}", importDup:"（其中 {n} 笔与现有记录完全重复，已跳过）", demoNote:"当前是演示数据，不是你的真实账目。", demoStart:"清空并开始记账", memberStats:"按成员支出",
     langLabel:"语言", countryLabel:"国家 / 货币", followSystem:"跟随系统", noConvert:"切换国家只改变币种显示与统计口径，金额不做汇率换算。", totalExp:"本月支出共 "},
   en: {appName:"Family Budget", appSub:"Household money · Works offline · Data stays on this device", navOverview:"Overview", navAdd:"Add", navList:"Transactions", navStats:"Categories", navBudgets:"Budgets",
@@ -58,7 +58,7 @@ var I18N = {
     exportCsv:"Export this month (CSV)", exportAllCsv:"Export all (CSV)", importCsv:"Import CSV", confirmDel:"Delete this record?", confirmImport:"Append the records in this CSV to your current data? Nothing is overwritten.", importOk1:"Import done: ", importOk2:" added, ", importOk3:" skipped.", importNone:"No importable records found in that file (expected a CSV exported by this app).", overTitle:"Over budget", cap:"Cap", seed:"Restore demo data", clear:"Clear all data", budgetHint:"Set a monthly cap per expense category; this month's spending is compared automatically and overspending turns red.",
     footer:"Family Budget · Data is stored locally in your browser (localStorage). Nothing is uploaded. Export a CSV before switching devices.",
     thDate:"Date", thCat:"Category", thMember:"Member", thNote:"Note", thAmt:"Amount", edit:"Edit", del:"Delete", empty:"No records match for this month yet. Add your first one above.",
-    spent:"Spent", of:"of", noBudget:"No budget set", overBy:"Over by", left:"Left", catHintExp:"No expenses this month.", confirmClear:"Clear ALL records and budgets? This cannot be undone.", confirmSeed:"Restoring demo data will replace all current records. Continue?",
+    spent:"Spent", of:"of", noBudget:"No budget set", overBy:"Over by", nearLimit:"Near limit", left:"Left", catHintExp:"No expenses this month.", confirmClear:"Clear ALL records and budgets? This cannot be undone.", confirmSeed:"Restoring demo data will replace all current records. Continue?",
     errAmount:"Amount looks wrong: enter a value above 0 (50,000 or 50000 both work).", errDate:"Please pick a date.", savedOk:"Saved ✓", savedToMonth:"Saved ✓ · recorded in {m}; switch the month above to view it", savedOver:"Heads up: {cat} is over budget by {amt}", importDup:"({n} exact duplicates were skipped)", demoNote:"This is demo data, not your real records.", demoStart:"Clear & start fresh", memberStats:"Spending by member",
     langLabel:"Language", countryLabel:"Country / Currency", followSystem:"Follow system", noConvert:"Changing country only changes the currency shown — amounts are not converted.", totalExp:"Total expenses this month: "},
   id: {appName:"Buku Kas Keluarga", appSub:"Keuangan keluarga · Bisa offline · Data hanya di perangkat ini", navOverview:"Ringkasan", navAdd:"Catat", navList:"Transaksi", navStats:"Kategori", navBudgets:"Anggaran",
@@ -67,7 +67,7 @@ var I18N = {
     exportCsv:"Ekspor CSV bulan ini", exportAllCsv:"Ekspor semua CSV", importCsv:"Impor CSV", confirmDel:"Hapus catatan ini?", confirmImport:"Tambahkan catatan dari CSV ini ke data yang ada? Data lama tidak akan ditimpa.", importOk1:"Impor selesai: ", importOk2:" ditambahkan, ", importOk3:" baris dilewati.", importNone:"Tidak ada catatan yang bisa diimpor dari file ini (gunakan CSV hasil ekspor aplikasi ini).", overTitle:"Melebihi anggaran", cap:"Batas", seed:"Pulihkan data demo", clear:"Hapus semua data", budgetHint:"Tetapkan batas bulanan untuk tiap kategori pengeluaran; pengeluaran bulan ini dibandingkan otomatis dan yang melebihi batas ditandai merah.",
     footer:"Buku Kas Keluarga · Data disimpan lokal di browser (localStorage), tidak diunggah. Ekspor CSV sebelum ganti perangkat.",
     thDate:"Tanggal", thCat:"Kategori", thMember:"Anggota", thNote:"Catatan", thAmt:"Jumlah", edit:"Edit", del:"Hapus", empty:"Belum ada catatan yang cocok bulan ini. Tambahkan yang pertama di atas.",
-    spent:"Terpakai", of:"dari", noBudget:"Belum ada anggaran", overBy:"Lebih", left:"Sisa", catHintExp:"Belum ada pengeluaran bulan ini.", confirmClear:"Hapus SEMUA catatan dan anggaran? Tindakan ini tidak bisa dibatalkan.", confirmSeed:"Memulihkan data demo akan mengganti semua catatan saat ini. Lanjutkan?",
+    spent:"Terpakai", of:"dari", noBudget:"Belum ada anggaran", overBy:"Lebih", nearLimit:"Mendekati batas", left:"Sisa", catHintExp:"Belum ada pengeluaran bulan ini.", confirmClear:"Hapus SEMUA catatan dan anggaran? Tindakan ini tidak bisa dibatalkan.", confirmSeed:"Memulihkan data demo akan mengganti semua catatan saat ini. Lanjutkan?",
     errAmount:"Jumlah tidak valid: masukkan angka di atas 0 (ribuan boleh ditulis 50.000).", errDate:"Pilih tanggal terlebih dahulu.", savedOk:"Tersimpan ✓", savedToMonth:"Tersimpan ✓ · tercatat di {m}; ganti bulan di atas untuk melihatnya", savedOver:"Perhatian: {cat} melebihi anggaran sebesar {amt}", importDup:"({n} catatan yang sama persis dilewati)", demoNote:"Ini data demo, bukan catatan asli Anda.", demoStart:"Hapus & mulai mencatat", memberStats:"Pengeluaran per anggota",
     langLabel:"Bahasa", countryLabel:"Negara / Mata uang", followSystem:"Ikuti sistem", noConvert:"Mengganti negara hanya mengubah mata uang yang ditampilkan — jumlah tidak dikonversi.", totalExp:"Total pengeluaran bulan ini: "}
 };
@@ -316,9 +316,10 @@ function renderBudgets(txs){
     var status;
     if (!cap) status = "<span style='color:var(--muted)'>"+t("noBudget")+"</span>";
     else if (used > cap) status = "<span class='over'>"+t("overBy")+" "+fmt(used-cap)+"</span>";
+    else if (used >= cap * 0.8) status = "<span class='warn'>"+t("nearLimit")+" · "+t("left")+" "+fmt(cap-used)+"</span>";
     else status = "<span class='ok'>"+t("left")+" "+fmt(cap-used)+"</span>";
     return "<div class='budget-row'><div class='budget-head'><span class='budget-name'>"+pickName(c)+"</span>"+status+"</div>"+
-      "<div class='bar-track'><div class='bar-fill' style='width:"+pct+"%;"+(used>cap&&cap?"background:var(--red)":"")+"'></div></div>"+
+      "<div class='bar-track'><div class='bar-fill' style='width:"+pct+"%;"+(used>cap&&cap?"background:var(--red)":(cap&&used>=cap*0.8?"background:var(--amber)":""))+"'></div></div>"+
       "<div class='budget-meta'><span>"+t("spent")+" "+fmt(used)+"</span><span class='budget-cap'>"+t("cap")+" "+CUR_SYMBOL+" <input type='text' inputmode='decimal' data-budget='"+c.id+"' value='"+(cap?fmtNum(cap):"")+"' placeholder='0'></span></div></div>";
   }).join("");
   wrap.querySelectorAll("[data-budget]").forEach(function(inp){ inp.addEventListener("change", function(){
